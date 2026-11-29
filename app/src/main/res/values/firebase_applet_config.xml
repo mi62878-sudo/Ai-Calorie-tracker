@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-caloriet-81e516f5-c182-4d38-9e69-8d6d1003843f</string>
+    <string name="recaptcha_site_key" translatable="false">6LcW7zYuAAAAAHL4Zb8ovEVEVU7rmRcE5xw0zB52</string>
+</resources>

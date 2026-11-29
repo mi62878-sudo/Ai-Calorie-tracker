@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Calorie Tracker</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_trends">Trends</string>
+    <string name="sign_in_tagline">Snap a meal, track macros, and hit your daily calorie target with AI vision.</string>
+    <string name="sign_in_google_cta">Sign in with Google</string>
+    <string name="sign_out_label">Sign out</string>
+    <string name="ai_disclaimer">AI estimates are approximate and not medical advice. Review and edit values before saving.</string>
+    <string name="empty_log_title">No meals logged for this day</string>
+    <string name="empty_log_subtitle">Snap a photo of your plate for instant AI calorie estimates, or log food manually.</string>
+    <string name="snap_meal_label">Scan Meal</string>
+    <string name="add_manual_label">Add Food</string>
+    <string name="choose_photo_label">Choose Photo</string>
+    <string name="take_photo_label">Take Photo</string>
+</resources>

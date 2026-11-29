@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>Calorie Tracker</title>
+<style>
+  :root { --green:#16a34a; --bg:#f6f7f9; --card:#fff; --text:#1f2937; --muted:#6b7280; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  main { max-width:480px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:8px 0 12px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px;
+          box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .big { font-size:32px; font-weight:700; }
+  .muted { color:var(--muted); font-size:14px; }
+  .bar { height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden; margin:10px 0 4px; }
+  .bar > div { height:100%; background:var(--green); transition:width .3s; }
+  .over .bar > div { background:#dc2626; }
+  .macros { display:flex; gap:8px; margin-top:10px; }
+  .macros div { flex:1; background:var(--bg); border-radius:10px; padding:8px; text-align:center; font-size:13px; }
+  .macros b { display:block; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input { width:100%; padding:12px; border:1px solid #d1d5db; border-radius:10px; font-size:16px; }
+  button { width:100%; padding:13px; border:0; border-radius:10px; background:var(--green);
+           color:#fff; font-size:16px; font-weight:600; margin-top:12px; cursor:pointer; }
+  button.secondary { background:#374151; }
+  button:disabled { opacity:.5; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; align-items:center; padding:10px 0;
+       border-bottom:1px solid #f0f1f3; }
+  li:last-child { border-bottom:0; }
+  .del { width:auto; margin:0; padding:4px 10px; background:#fee2e2; color:#b91c1c; font-size:13px; }
+  .msg { font-size:14px; margin-top:8px; min-height:18px; }
+  .err { color:#b91c1c; } .ok { color:var(--green); }
+  .disclaimer { font-size:12px; color:var(--muted); text-align:center; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Calorie Tracker</h1>
+
+  <section class="card" id="summary">
+    <div class="muted">Today</div>
+    <div class="big"><span id="consumed">0</span> <span class="muted">/ <span id="goalLabel">2000</span> kcal</span></div>
+    <div class="bar"><div id="bar" style="width:0%"></div></div>
+    <div class="muted" id="remaining">2000 kcal remaining</div>
+    <div class="macros">
+      <div>Protein<b id="pro">0g</b></div>
+      <div>Carbs<b id="carb">0g</b></div>
+      <div>Fat<b id="fat">0g</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label for="goal">Daily goal (kcal)</label>
+    <input id="goal" type="number" min="500" max="10000" value="2000">
+  </section>
+
+  <section class="card">
+    <strong>Add food manually</strong>
+    <label for="name">Food name</label>
+    <input id="name" placeholder="e.g. Chicken roti">
+    <label for="cal">Calories</label>
+    <input id="cal" type="number" min="0" inputmode="numeric" placeholder="e.g. 120">
+    <button id="add">Add</button>
+    <div class="msg" id="addMsg"></div>
+  </section>
+
+  <section class="card">
+    <strong>Estimate from a photo</strong>
+    <label for="photo">Take or choose a photo of your meal</label>
+    <input id="photo" type="file" accept="image/*" capture="environment">
+    <button id="scan" class="secondary">Estimate calories</button>
+    <div class="msg" id="scanMsg"></div>
+    <div id="review"></div>
+    <div class="disclaimer">AI estimates are approximate and not medical advice. Check and edit values before saving.</div>
+  </section>
+
+  <section class="card">
+    <strong>Today's log</strong>
+    <ul id="log"><li class="muted">Nothing logged yet</li></ul>
+  </section>
+</main>
+
+<script src="logic.js"></script>
+<script>
+  const KEY = "calorieTracker.v1";
+  // In the browser (served by server.js) calls go to the same origin.
+  // Inside the Android app (Capacitor) they must go to your deployed backend.
+  const API_BASE = window.Capacitor ? "https://YOUR-BACKEND-URL" : "";
+  const API_URL = API_BASE + "/api/estimate";
+  const today = () => new Date().toISOString().slice(0, 10);
+  const $ = (id) => document.getElementById(id);
+
+  let state = JSON.parse(localStorage.getItem(KEY) || '{"entries":[],"goal":2000}');
+  let pending = []; // foods from a photo, awaiting user review
+
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  function render() {
+    const d = today();
+    const t = totalsForDate(state.entries, d);
+    const p = goalProgress(t.calories, state.goal);
+    $("consumed").textContent = t.calories;
+    $("goalLabel").textContent = state.goal;
+    $("bar").style.width = p.percent + "%";
+    $("summary").classList.toggle("over", p.over > 0);
+    $("remaining").textContent = p.over > 0
+      ? p.over + " kcal over goal" : p.remaining + " kcal remaining";
+    $("pro").textContent = Math.round(t.protein) + "g";
+    $("carb").textContent = Math.round(t.carbs) + "g";
+    $("fat").textContent = Math.round(t.fat) + "g";
+    $("goal").value = state.goal;
+
+    const items = filterByDate(state.entries, d);
+    $("log").innerHTML = items.length ? "" : '<li class="muted">Nothing logged yet</li>';
+    items.forEach((e) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span></span><span></span>`;
+      li.firstChild.textContent = e.name;
+      li.lastChild.innerHTML = `${e.calories} kcal <button class="del">Delete</button>`;
+      li.querySelector(".del").onclick = () => {
+        state.entries = state.entries.filter((x) => x.id !== e.id);
+        save(); render();
+      };
+      $("log").appendChild(li);
+    });
+  }
+
+  function addEntry(food, source) {
+    const entry = makeEntry({ ...food, date: today() });
+    entry.source = source;
+    state.entries.push(entry);
+    save(); render();
+  }
+
+  $("goal").onchange = () => {
+    const g = Number($("goal").value);
+    if (g >= 500 && g <= 10000) { state.goal = Math.round(g); save(); render(); }
+  };
+
+  $("add").onclick = () => {
+    try {
+      addEntry({ name: $("name").value, calories: $("cal").value }, "manual");
+      $("name").value = ""; $("cal").value = "";
+      $("addMsg").className = "msg ok"; $("addMsg").textContent = "Added.";
+    } catch (err) {
+      $("addMsg").className = "msg err"; $("addMsg").textContent = err.message;
+    }
+  };
+
+  $("scan").onclick = async () => {
+    const file = $("photo").files[0];
+    if (!file) { $("scanMsg").className = "msg err"; $("scanMsg").textContent = "Choose a photo first."; return; }
+    $("scan").disabled = true;
+    $("scanMsg").className = "msg"; $("scanMsg").textContent = "Analyzing...";
+    try {
+      const image = await resizeImage(file, 1024);
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image }),
+      });
+      if (!res.ok) throw new Error("Server error " + res.status);
+      const data = await res.json();
+      pending = parseFoodEstimate(data.text);
+      showReview();
+      $("scanMsg").textContent = "Review the estimates below, then save.";
+    } catch (err) {
+      $("scanMsg").className = "msg err";
+      $("scanMsg").textContent = err.message || "Could not analyze the photo.";
+    } finally {
+      $("scan").disabled = false;
+    }
+  };
+
+  function showReview() {
+    const box = $("review");
+    box.innerHTML = "";
+    pending.forEach((f, i) => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.marginTop = "10px";
+      div.innerHTML = `
+        <label>Food</label><input data-k="name" value="">
+        <label>Calories</label><input data-k="calories" type="number" inputmode="numeric">
+        <button>Save this item</button>`;
+      div.querySelector('[data-k="name"]').value = f.name;
+      div.querySelector('[data-k="calories"]').value = f.calories;
+      div.querySelector("button").onclick = () => {
+        try {
+          addEntry({
+            name: div.querySelector('[data-k="name"]').value,
+            calories: div.querySelector('[data-k="calories"]').value,
+            protein: f.protein, carbs: f.carbs, fat: f.fat,
+          }, "photo");
+          div.remove();
+        } catch (err) {
+          $("scanMsg").className = "msg err"; $("scanMsg").textContent = err.message;
+        }
+      };
+      box.appendChild(div);
+    });
+  }
+
+  // Shrinks large phone photos before upload to save bandwidth and API cost.
+  function resizeImage(file, maxSide) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+      };
+      img.onerror = () => reject(new Error("Could not read that image"));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>

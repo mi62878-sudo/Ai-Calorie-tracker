@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User nutrition goals and profile settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "dailyGoal": {
+          "type": "integer",
+          "description": "Daily calorie target in kcal (500 to 10000)."
+        },
+        "proteinGoal": {
+          "type": "integer",
+          "description": "Daily protein target in grams."
+        },
+        "carbsGoal": {
+          "type": "integer",
+          "description": "Daily carbohydrate target in grams."
+        },
+        "fatGoal": {
+          "type": "integer",
+          "description": "Daily fat target in grams."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dailyGoal",
+        "proteinGoal",
+        "carbsGoal",
+        "fatGoal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FoodEntry": {
+      "title": "FoodEntry",
+      "description": "A logged meal or food item with calories and macronutrients.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the food or meal (1 to 100 characters)."
+        },
+        "calories": {
+          "type": "integer",
+          "description": "Energy in kcal (0 to 10000)."
+        },
+        "protein": {
+          "type": "number",
+          "description": "Protein in grams (0 to 2000)."
+        },
+        "carbs": {
+          "type": "number",
+          "description": "Carbohydrates in grams (0 to 2000)."
+        },
+        "fat": {
+          "type": "number",
+          "description": "Fat in grams (0 to 2000)."
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO local date YYYY-MM-DD."
+        },
+        "mealType": {
+          "type": "string",
+          "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"],
+          "description": "Meal category."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["MANUAL", "AI_PHOTO"],
+          "description": "Whether the entry was logged manually or estimated from an AI photo scan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "calories",
+        "protein",
+        "carbs",
+        "fat",
+        "date",
+        "mealType",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores each user's daily calorie and macro goals."
+    },
+    "/users/{userId}/foodEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/FoodEntry"
+      },
+      "description": "Stores each user's logged food and meal entries."
+    }
+  }
+}

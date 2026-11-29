@@ -1,0 +1,6 @@
+{
+  "name": "Calorie Tracker",
+  "description": "AI-powered calorie and nutrition tracker that estimates meal calories and macros from food photos and logs daily intake.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
